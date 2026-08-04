@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Software Generation Compiler Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-logo">
+      <i data-lucide="cpu" class="logo-icon"></i>
+      <span class="logo-text">Antigravity <span class="logo-subtext">Compiler</span></span>
+    </div>
+    <div class="header-actions">
+      <div class="api-key-container">
+        <i data-lucide="key" class="input-icon"></i>
+        <input type="password" id="apiKeyInput" placeholder="Enter NVIDIA NIM API Key (nvapi-...)..." />
+      </div>
+      <span class="status-indicator online">
+        <span class="pulse-dot"></span>
+        Runtime Connected
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Grid -->
+  <main class="dashboard-grid">
+    <!-- Left Column: Control & Compilation Logs -->
+    <section class="panel control-panel">
+      <div class="panel-tabs">
+        <button class="tab-btn active" data-tab="tab-compiler">
+          <i data-lucide="terminal"></i> Compiler
+        </button>
+        <button class="tab-btn" data-tab="tab-evaluator">
+          <i data-lucide="bar-chart-2"></i> Evaluator Suite
+        </button>
+      </div>
+
+      <div class="panel-content">
+        <!-- Compiler Tab -->
+        <div id="tab-compiler" class="tab-pane active">
+          <div class="input-group">
+            <label for="promptInput">Enter App Requirements</label>
+            <textarea id="promptInput" placeholder="e.g. Build a CRM with login, contacts database, search, and a dashboard. Admins can see analytics, normal users can manage contacts but are gated to 5 max..."></textarea>
+            <div class="compile-mode-container" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 4px 0;">
+              <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Compile Mode:</span>
+              <div style="display: flex; gap: 16px;">
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; color: var(--text-main); font-weight: 500;">
+                  <input type="radio" id="modeFresh" name="compileMode" value="new" checked style="accent-color: var(--color-primary); cursor: pointer;" />
+                  Fresh App
+                </label>
+                <label id="updateModeLabel" style="display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: not-allowed; color: var(--text-dark); opacity: 0.5;" title="Compile an app first to enable iterative updates.">
+                  <input type="radio" id="modeUpdate" name="compileMode" value="update" disabled style="accent-color: var(--color-primary); cursor: not-allowed;" />
+                  Incremental Update ⚡
+                </label>
+              </div>
+            </div>
+            <button id="compileBtn" class="primary-btn">
+              <i data-lucide="play"></i> Compile App
+            </button>
+          </div>
+
+          <!-- Compilation Pipeline Stepper -->
+          <div class="pipeline-section">
+            <h3 class="section-title">Compilation Stages</h3>
+            <div class="pipeline-stepper">
+              <div class="step" id="step-extraction">
+                <div class="step-status"><i data-lucide="circle"></i></div>
+                <div class="step-details">
+                  <div class="step-name">Intent Extraction</div>
+                  <div class="step-desc">Parsing prompt into intermediate intent form</div>
+                </div>
+              </div>
+              <div class="step" id="step-design">
+                <div class="step-status"><i data-lucide="circle"></i></div>
+                <div class="step-details">
+                  <div class="step-name">System Design Layer</div>
+                  <div class="step-desc">Creating architectural data models and roles</div>
+                </div>
+              </div>
+              <div class="step" id="step-schema">
+                <div class="step-status"><i data-lucide="circle"></i></div>
+                <div class="step-details">
+                  <div class="step-name">Schema Generation</div>
+                  <div class="step-desc">Generating DB, API, UI, and Business Logic specs</div>
+                </div>
+              </div>
+              <div class="step" id="step-refinement">
+                <div class="step-status"><i data-lucide="circle"></i></div>
+                <div class="step-details">
+                  <div class="step-name">Refinement & Auto-Repair</div>
+                  <div class="step-desc">Aligning cross-layer dependencies and fixing bugs</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Console Logs -->
+          <div class="console-section">
+            <div class="console-header">
+              <span>Compiler Console</span>
+              <button id="clearConsoleBtn" class="icon-btn" title="Clear Console">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+            <div id="consoleLogs" class="console-body">
+              <span class="log-info">> System initialized. Ready to compile.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Evaluator Tab -->
+        <div id="tab-evaluator" class="tab-pane">
+          <div class="evaluator-header">
+            <div>
+              <h3>Evaluation Framework</h3>
+              <p class="subtitle">Validate compilation robustness across 20 prompts (10 Product, 10 Edge Cases)</p>
+            </div>
+            <button id="runEvalBtn" class="primary-btn accent-btn">
+              <i data-lucide="play-circle"></i> Run 20-Prompt Suite
+            </button>
+          </div>
+
+          <!-- Eval Metrics Summary -->
+          <div class="eval-metrics-grid" style="display: none;" id="evalMetrics">
+            <div class="metric-card">
+              <div class="metric-value" id="val-success-rate">0%</div>
+              <div class="metric-label">Success Rate</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value" id="val-avg-latency">0s</div>
+              <div class="metric-label">Avg Latency</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value" id="val-avg-retries">0.0</div>
+              <div class="metric-label">Avg Repairs</div>
+            </div>
+          </div>
+
+          <!-- Eval Table -->
+          <div class="eval-results-container">
+            <table class="eval-table">
+              <thead>
+                <tr>
+                  <th>Test Case</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Repairs</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="evalTableBody">
+                <!-- Javascript will load test cases here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Interactive Runtime & Code Inspector -->
+    <section class="panel preview-panel">
+      <div class="panel-tabs">
+        <button class="tab-btn active" data-tab="tab-runtime">
+          <i data-lucide="smartphone"></i> App Simulator
+        </button>
+        <button class="tab-btn" data-tab="tab-database">
+          <i data-lucide="database"></i> DB Inspector
+        </button>
+        <button class="tab-btn" data-tab="tab-json">
+          <i data-lucide="file-code"></i> Generated JSON
+        </button>
+      </div>
+
+      <div class="panel-content">
+        <!-- Runtime Preview Tab -->
+        <div id="tab-runtime" class="tab-pane active flex-column">
+          <!-- Mock Browser Container -->
+          <div class="browser-frame">
+            <!-- Browser Header -->
+            <div class="browser-header">
+              <div class="browser-dots">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+              </div>
+              <div class="browser-address">
+                <i data-lucide="lock" class="address-icon"></i>
+                <span id="browserUrl">https://sandbox.app/login</span>
+              </div>
+              <div class="browser-role-selector">
+                <label for="roleSelect">Role:</label>
+                <select id="roleSelect">
+                  <option value="guest">Guest</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Simulated App Screen -->
+            <div id="appCanvas" class="browser-content">
+              <!-- Empty state before compile -->
+              <div class="canvas-empty-state">
+                <i data-lucide="code-2" class="empty-icon"></i>
+                <h3>No Compiled App Running</h3>
+                <p>Enter natural language requirements on the left, set your Gemini API key, and hit "Compile App". The compiler will translate your requirements into a working app, check security configurations, and run it here.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Network request inspector -->
+          <div class="network-logs-section">
+            <div class="network-header">
+              <span>Simulated Network Activity & Logic Gate Logs</span>
+              <button id="clearNetworkLogsBtn" class="icon-btn" title="Clear Network Logs">
+                <i data-lucide="slash"></i>
+              </button>
+            </div>
+            <div id="networkLogs" class="network-body">
+              <div class="net-log-placeholder">Launch client actions inside the simulation to view network calls and custom database/logic constraints.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Database Inspector Tab -->
+        <div id="tab-database" class="tab-pane">
+          <div class="db-inspector-header">
+            <h3>Mock Database Viewer</h3>
+            <p class="subtitle">Directly inspect rows in the simulated database tables. Operations performed in the simulator will update this state immediately.</p>
+          </div>
+          <div id="dbInspectorContent" class="db-inspector-content">
+            <div class="canvas-empty-state">
+              <i data-lucide="database" class="empty-icon"></i>
+              <h3>Database Uninitialized</h3>
+              <p>Compile an application to spin up its corresponding relational database schema and view mock tables.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- JSON Output Tab -->
+        <div id="tab-json" class="tab-pane flex-column">
+          <div class="json-code-header">
+            <span>Validated App Manifest (AST)</span>
+            <button id="copyJsonBtn" class="primary-btn outline-btn compact-btn">
+              <i data-lucide="copy"></i> Copy JSON
+            </button>
+          </div>
+          <textarea id="jsonOutputCode" readonly class="code-editor" placeholder="Compile an application to view the validated JSON manifest..."></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>
