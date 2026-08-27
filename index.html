@@ -323,6 +323,51 @@
       *,*::before,*::after{ animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important; }
       .reveal{ opacity:1;transform:none; }
     }
+    /* =========================================
+   ADDITIVE ENHANCEMENTS (do not remove)
+   ========================================= */
+
+/* 2. Volumetric Elastic Scroll Reveals
+   Overrides the base .reveal transition with a spring curve */
+.reveal {
+  transition: opacity 0.8s cubic-bezier(0.34, 1.56, 0.64, 1),
+              transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  will-change: transform, opacity;
+}
+
+/* 1. 3D Tilt Effect Base Styles */
+.skill-card, .project-card, .cert-card, .honor-card {
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              box-shadow 0.5s ease,
+              border-color 0.35s !important;
+  will-change: transform;
+}
+
+/* Depth shadow while actively tilting */
+.skill-card.tilt-active,
+.project-card.tilt-active,
+.cert-card.tilt-active,
+.honor-card.tilt-active {
+  box-shadow: 0 25px 60px -12px rgba(79, 142, 247, 0.3),
+              0 0 0 1px rgba(79, 142, 247, 0.15) !important;
+}
+
+/* 3. Magnetic Button Base Styles */
+.btn-primary, .btn-outline, .gh-link, .cert-link {
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              translate 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              box-shadow 0.3s ease,
+              background 0.3s ease,
+              color 0.3s ease,
+              border-color 0.3s ease !important;
+  will-change: transform, translate;
+}
+
+/* 4. Aurora Nebula - ensure smooth scroll composition */
+.aurora-blob {
+  will-change: transform, translate, scale;
+}
   </style>
 </head>
 <body>
@@ -800,8 +845,129 @@
     <a href="https://www.linkedin.com/in/janjarapu-varshithkar-927020271" target="_blank" rel="noopener">LinkedIn</a>
   </span>
 </footer>
-
 <script>
+// =========================================
+// ADDITIVE ENHANCEMENTS (do not remove)
+// =========================================
+(function() {
+  'use strict';
+
+  // ---------- 1. 3D Tilt Effect on Grid Tiles ----------
+  const tiltCards = document.querySelectorAll('.skill-card, .project-card, .cert-card, .honor-card');
+  
+  tiltCards.forEach(card => {
+    let tiltRaf = null;
+
+    card.addEventListener('mousemove', (e) => {
+      if (tiltRaf) cancelAnimationFrame(tiltRaf);
+      tiltRaf = requestAnimationFrame(() => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        
+        // Low-degree rotation for subtlety (±6 degrees)
+        const rotateX = ((y - centerY) / centerY) * -6;
+        const rotateY = ((x - centerX) / centerX) * 6;
+        
+        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+        card.classList.add('tilt-active');
+      });
+    });
+
+    card.addEventListener('mouseleave', () => {
+      if (tiltRaf) cancelAnimationFrame(tiltRaf);
+      // Clear inline transform so CSS hover rules take over again
+      card.style.transform = '';
+      card.classList.remove('tilt-active');
+    });
+  });
+
+  // ---------- 3. Magnetic Button Attraction ----------
+  const magneticBtns = document.querySelectorAll('.btn-primary, .btn-outline, .gh-link, .cert-link');
+  const MAGNETIC_RADIUS = 40;
+  const MAGNETIC_STRENGTH = 0.35;
+  let magneticMouse = { x: 0, y: 0 };
+  let magneticRaf = null;
+
+  function distToRect(px, py, r) {
+    const dx = Math.max(r.left - px, 0, px - r.right);
+    const dy = Math.max(r.top - py, 0, py - r.bottom);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  document.addEventListener('mousemove', (e) => {
+    magneticMouse.x = e.clientX;
+    magneticMouse.y = e.clientY;
+    if (!magneticRaf) {
+      magneticRaf = requestAnimationFrame(updateMagnetic);
+    }
+  });
+
+  function updateMagnetic() {
+    magneticBtns.forEach(btn => {
+      const r = btn.getBoundingClientRect();
+      const d = distToRect(magneticMouse.x, magneticMouse.y, r);
+      
+      if (d <= MAGNETIC_RADIUS) {
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const dx = magneticMouse.x - cx;
+        const dy = magneticMouse.y - cy;
+        const strength = MAGNETIC_STRENGTH * (1 - d / MAGNETIC_RADIUS);
+        
+        // Using 'translate' CSS property so it COMPOSES with existing transforms
+        btn.style.translate = `${dx * strength}px ${dy * strength}px`;
+      } else {
+        btn.style.translate = '0 0';
+      }
+    });
+    magneticRaf = requestAnimationFrame(updateMagnetic);
+  }
+
+  document.addEventListener('mouseleave', () => {
+    magneticBtns.forEach(btn => btn.style.translate = '0 0');
+  });
+
+  // ---------- 4. Scroll-Driven Aurora Nebula Shifts ----------
+  const auroraBlobs = document.querySelectorAll('.aurora-blob');
+  
+  if (auroraBlobs.length > 0) {
+    let auroraRaf = null;
+    
+    window.addEventListener('scroll', () => {
+      if (!auroraRaf) {
+        auroraRaf = requestAnimationFrame(updateAurora);
+      }
+    }, { passive: true });
+
+    function updateAurora() {
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const scrollPct = docHeight > 0 ? scrollTop / docHeight : 0;
+      
+      auroraBlobs.forEach((blob, i) => {
+        const dir = i % 2 === 0 ? 1 : -1;
+        const speed = 0.5 + (i * 0.15);
+        
+        // Sine/cosine waves for organic, continuous atmospheric drift
+        const tx = Math.sin(scrollPct * Math.PI * 2) * 80 * dir * speed;
+        const ty = Math.cos(scrollPct * Math.PI * 2) * 60 * speed;
+        const s  = 1 + (Math.sin(scrollPct * Math.PI) * 0.15 * dir);
+        
+        // Using 'translate' & 'scale' CSS properties so they COMPOSE
+        // with the existing @keyframes auroraFloat transform animation
+        blob.style.translate = `${tx}px ${ty}px`;
+        blob.style.scale = `${s}`;
+      });
+      
+      auroraRaf = null;
+    }
+  }
+
+})();
+
   // ---------- Custom cursor ----------
   const cursor = document.getElementById('cursor');
   const ring   = document.getElementById('cursor-ring');
